@@ -38,12 +38,12 @@ class SMSHandler(private val context: Context) {
         val deliveryAction = DELIVERY_ACTION + "_${messageID}_${contactID}"
 
         // Set up unique PendingIntent for each message using the service and actions
-        val sentIntent = PendingIntent.getService(
-            context, 0, Intent(context, SMSStatusService::class.java).setAction(sentAction),
+        val sentIntent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, SMSStatusReceiver::class.java).setAction(sentAction),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val deliveryIntent = PendingIntent.getService(
-            context, 0, Intent(context, SMSStatusService::class.java).setAction(deliveryAction),
+        val deliveryIntent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, SMSStatusReceiver::class.java).setAction(deliveryAction),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -84,10 +84,10 @@ class SMSHandler(private val context: Context) {
         val smsStatusReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 Log.d("StatusReceiver", intent.action!!)
-                val message = intent.getStringExtra(SMSStatusService.LOCAL_BROADCAST_MESSAGE)
+                val message = intent.getStringExtra(SMSStatusReceiver.LOCAL_BROADCAST_MESSAGE)
                     ?: "Unknown message"
                 val type =
-                    intent.getStringExtra(SMSStatusService.LOCAL_BROADCAST_TYPE) ?: "unknown type"
+                    intent.getStringExtra(SMSStatusReceiver.LOCAL_BROADCAST_TYPE) ?: "unknown type"
                 // Pass the message to the callback function
                 if (type == "unknown" || message == "Unknown message") {
                     callback("StatusService received weird broadcast")
@@ -110,7 +110,7 @@ class SMSHandler(private val context: Context) {
                 }
             }
         }
-        val filter = IntentFilter(SMSStatusService.SMS_STATUS_ACTION + "_${messageID}_${contactID}")
+        val filter = IntentFilter(SMSStatusReceiver.SMS_STATUS_ACTION + "_${messageID}_${contactID}")
         LocalBroadcastManager.getInstance(context).registerReceiver(smsStatusReceiver, filter)
         smsStatusReceivers.add(smsStatusReceiver)
     }

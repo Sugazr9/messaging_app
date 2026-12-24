@@ -1,14 +1,14 @@
 package com.example.massmessagingapp.helpers
 
 import android.app.Activity
-import android.app.Service
+import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
-import android.os.IBinder
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
-class SMSStatusService : Service() {
+class SMSStatusReceiver : BroadcastReceiver() {
 
     companion object {
         const val SMS_STATUS_ACTION = "com.example.massmessagingapp.SMS_STATUS"
@@ -16,16 +16,14 @@ class SMSStatusService : Service() {
         const val LOCAL_BROADCAST_TYPE = "type"
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onReceive(context: Context, intent: Intent) {
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action ?: return START_NOT_STICKY
-        Log.d("SMSStatusService", "action: $action")
+        val action = intent?.action ?: return
+        Log.d("SMSStatusReceiver", "action: $action")
 
         val splitAction = action.split("_")
-        val contactId = splitAction[splitAction.size - 1] // Extract the unique contactID
+        val contactId = splitAction.last().toIntOrNull() ?: return
         val messageId = splitAction[splitAction.size - 2]
-        val resultCode = intent.getIntExtra("resultCode", -1)
         val errorMessage: String
         val type: String
 
@@ -44,9 +42,9 @@ class SMSStatusService : Service() {
 //                errorMessage = "SMS Error: Just testing sent errors"
 //            }
             //errorMessage = "SMS Error: testing, testing, testing"
-            //Log.d("SMSStatusService", "SMS Sent new message: $errorMessage")
+            //Log.d("SMSStatusReceiver", "SMS Sent new message: $errorMessage")
         } else if (action.startsWith(SMSHandler.DELIVERY_ACTION)){
-            Log.d("SMSStatusService", "SMS Delivered - Handling Delivery Action")
+            Log.d("SMSStatusReceiver", "SMS $messageId Delivered - Handling Delivery Action")
             type = "delivered"
             errorMessage = if (resultCode == Activity.RESULT_OK) {
                 "Message delivered successfully."
@@ -57,7 +55,7 @@ class SMSStatusService : Service() {
 //                errorMessage = "SMS Error: Just testing delivery errors"
 //            }
 //              errorMessage = "SMS Error: testing, testing"
-//            Log.d("SMSStatusService", "SMS Delivery new message: $errorMessage")
+//            Log.d("SMSStatusReceiver", "SMS Delivery new message: $errorMessage")
         } else {
             type = "unknown"
             errorMessage = "SMS Error: Unknown action received."
@@ -67,10 +65,7 @@ class SMSStatusService : Service() {
         val broadcastIntent = Intent(SMS_STATUS_ACTION + "_${messageId}_${contactId}")
         broadcastIntent.putExtra(LOCAL_BROADCAST_MESSAGE, errorMessage)
         broadcastIntent.putExtra(LOCAL_BROADCAST_TYPE, type)
-        LocalBroadcastManager.getInstance(this).sendBroadcast(broadcastIntent)
+        LocalBroadcastManager.getInstance(context).sendBroadcast(broadcastIntent)
 
-        // Stop the service after handling the broadcast
-        stopSelf()
-        return START_NOT_STICKY
     }
 }
