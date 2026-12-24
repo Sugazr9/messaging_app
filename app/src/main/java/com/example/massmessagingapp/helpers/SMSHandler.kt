@@ -12,7 +12,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
 class SMSHandler(private val context: Context) {
 
-    private var smsStatusReceiver: BroadcastReceiver? = null
+    private val smsStatusReceivers = mutableListOf<BroadcastReceiver>()
 
     companion object {
         // Define broadcast actions
@@ -26,6 +26,7 @@ class SMSHandler(private val context: Context) {
 
 //        Log.d("SMSHandler", "$phoneNumber           $contactID")
 //        return
+
         val subscriptionId = SubscriptionManager.getDefaultSmsSubscriptionId()
         val smsManager = SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
 
@@ -80,7 +81,7 @@ class SMSHandler(private val context: Context) {
             }
         }
 
-        smsStatusReceiver = object : BroadcastReceiver() {
+        val smsStatusReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 Log.d("StatusReceiver", intent.action!!)
                 val message = intent.getStringExtra(SMSStatusService.LOCAL_BROADCAST_MESSAGE)
@@ -96,7 +97,7 @@ class SMSHandler(private val context: Context) {
                     interpretMessage(message, type)
                     sentCount++
                     if (sentCount == msgParts) {
-                        callback(messages[0].ifEmpty { "Message sent successfully" })
+                        callback(messages[0].ifEmpty { "Message sent successfully!" })
                     }
                 } else if (type == "delivered") {
                     interpretMessage(message, type)
@@ -110,14 +111,15 @@ class SMSHandler(private val context: Context) {
             }
         }
         val filter = IntentFilter(SMSStatusService.SMS_STATUS_ACTION + "_${messageID}_${contactID}")
-        LocalBroadcastManager.getInstance(context).registerReceiver(smsStatusReceiver!!, filter)
+        LocalBroadcastManager.getInstance(context).registerReceiver(smsStatusReceiver, filter)
+        smsStatusReceivers.add(smsStatusReceiver)
     }
 
     // Unregister the BroadcastReceiver to avoid memory leaks
-    fun unregisterSMSStatusReceiver() {
-        smsStatusReceiver?.let {
-            LocalBroadcastManager.getInstance(context).unregisterReceiver(it)
-            smsStatusReceiver = null
+    fun unregisterSMSStatusReceivers() {
+        for (smsSR in smsStatusReceivers) {
+            LocalBroadcastManager.getInstance(context).unregisterReceiver(smsSR)
         }
+        smsStatusReceivers.clear()
     }
 }
