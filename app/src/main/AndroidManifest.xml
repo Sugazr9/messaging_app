@@ -19,8 +19,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MassMessagingApp">
 
-        <service
-            android:name=".helpers.SMSStatusService"
+        <receiver
+            android:name=".helpers.SMSStatusReceiver"
             android:exported="false" />
 
         <activity
