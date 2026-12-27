@@ -45,14 +45,15 @@ class UpdateGroupActivity : Activity() {
         group = intent.getSerializableExtra("group", Group::class.java)
         groupPosition = intent.getIntExtra("position", -1)
 
+        // Fetch contacts and mark selected ones
+        fetchContacts()
+
         // If editing, set the existing group name and contacts
         if (group != null) {
             groupNameEditText.setText(group!!.name)
-            selectedContacts.addAll(group!!.contacts)
+            val validList = group!!.contacts.filter { it in allContacts }
+            selectedContacts.addAll(validList)
         }
-
-        // Fetch contacts and mark selected ones
-        fetchContacts()
 
         // Set up RecyclerView
         contactsRecyclerView.layoutManager = LinearLayoutManager(this)
