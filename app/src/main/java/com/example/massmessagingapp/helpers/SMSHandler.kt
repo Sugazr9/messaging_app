@@ -1,5 +1,6 @@
 package com.example.massmessagingapp.helpers
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -28,7 +29,7 @@ class SMSHandler(private val context: Context) {
 //        return
 
         val subscriptionId = SubscriptionManager.getDefaultSmsSubscriptionId()
-        val smsManager = SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+        val smsManager = context.getSystemService(SmsManager::class.java).createForSubscriptionId(subscriptionId)
 
         val messageParts = smsManager.divideMessage(message)
         val sentIntents = ArrayList<PendingIntent>()
@@ -90,23 +91,23 @@ class SMSHandler(private val context: Context) {
                     intent.getStringExtra(SMSStatusReceiver.LOCAL_BROADCAST_TYPE) ?: "unknown type"
                 // Pass the message to the callback function
                 if (type == "unknown" || message == "Unknown message") {
-                    callback("StatusService received weird broadcast")
+                    callback("Unknown SMS Error: StatusService received weird broadcast")
                     return
                 }
                 if (type == "sent") {
                     interpretMessage(message, type)
                     sentCount++
                     if (sentCount == msgParts) {
-                        callback(messages[0].ifEmpty { "Message sent successfully!" })
+                        callback(messages[0].ifEmpty { "Sending: Message sent successfully!" })
                     }
                 } else if (type == "delivered") {
                     interpretMessage(message, type)
                     receivedCount++
                     if (receivedCount == msgParts) {
-                        callback(messages[1].ifEmpty { "Message delivered successfully!" })
+                        callback(messages[1].ifEmpty { "Delivery: Message delivered successfully!" })
                     }
                 } else {
-                    callback("SMS Error: Problems with local broadcasting!")
+                    callback("Unknown SMS Error: Problems with local broadcasting!")
                 }
             }
         }

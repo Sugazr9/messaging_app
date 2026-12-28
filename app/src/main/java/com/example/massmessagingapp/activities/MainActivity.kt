@@ -3,7 +3,6 @@ package com.example.massmessagingapp.activities
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -299,16 +298,22 @@ class MainActivity : Activity() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_progress, null)
         val progressBar = dialogView.findViewById<ProgressBar>(R.id.progress_bar)
         val progressPercentage = dialogView.findViewById<TextView>(R.id.tv_progress_percentage)
+        val deliveryProgressBar = dialogView.findViewById<ProgressBar>(R.id.delivery_progress_bar)
+        val deliveryPercentage = dialogView.findViewById<TextView>(R.id.tv_delivery_percentage)
+        val sentCountText = dialogView.findViewById<TextView>(R.id.tv_sent_count)
+        val deliveredCountText = dialogView.findViewById<TextView>(R.id.tv_delivered_count)
         val alertDialog = AlertDialog.Builder(this).setView(dialogView).setCancelable(false).create()
 
         val failedContacts = mutableListOf<Contact>()
         val errorMessages = mutableListOf<String>()
-        val messageStatusCounts = IntArray(contacts.size) { 0 }
+        val messageStatusCounts = IntArray(contacts.size)
+        var sentContacts = 0
+        var deliveredContacts = 0
         var confirmedContacts = 0
         val throttlingHandler = Handler(Looper.getMainLooper())
         val timeoutHandler = Handler(Looper.getMainLooper())
         val smsHandler = SMSHandler(this)
-        val delayRange = 1000L..5000L
+        val delayRange = 1600L..2500L
 
         val messageId = UUID.randomUUID().toString()
         val timestamp = Date()
@@ -317,15 +322,24 @@ class MainActivity : Activity() {
         saveMessageHistory()
         alertDialog.show()
         progressBar.max = contacts.size
+        deliveryProgressBar.max =contacts.size
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        fun interpretMessage(msg: String, contactI: Int, contact: Contact) {
-            val timedOut = messageStatusCounts[contactI] == STATUS_TIMED_OUT
+        fun interpretMessage(msg: String, contactI: Int, contact: Contact, timedOut: Boolean = false) {
+            if (!timedOut) {
+                val timedOut = messageStatusCounts[contactI] == STATUS_TIMED_OUT
+            }
             if (timedOut) {
                 Log.d("TimeoutTesting", "${contact.name} already timed out!")
             }
-            if (msg.contains("SMS Error")) {
+            if (messageStatusCounts[contactI] in setOf(2, 3)) {
+                Log.d("MassMessagingApp", "Message already delivered to ${contact.name}! Ignoring new intent message.")
+                return
+            } else if (msg.contains("Sending") && (messageStatusCounts[contactI] in setOf(1, 3))) {
+                Log.d("MassMessagingApp", "Message already sent to ${contact.name}! Ignoring new sending intent.")
+                return
+            } else if (msg.contains("SMS Error")) {
                 if (failedContacts.contains(contact)) {
                     val id = failedContacts.indexOf(contact)
                     val condErrorMsg =
@@ -335,15 +349,68 @@ class MainActivity : Activity() {
                     failedContacts.add(contact)
                     errorMessages.add(msg)
                 }
-            } else if (failedContacts.contains(contact)) {
-                if (!timedOut) {
-                    val id = failedContacts.indexOf(contact)
-                    failedContacts.removeAt(id)
-                    errorMessages.removeAt(id)
+            } else if (!timedOut) {
+                if (msg.contains("Sending")) {
+                    messageStatusCounts[contactI] = messageStatusCounts[contactI] or 1
+                    if (failedContacts.contains(contact) && messageStatusCounts[contactI] == 1) {
+                        val id = failedContacts.indexOf(contact)
+                        failedContacts.removeAt(id)
+                        errorMessages.removeAt(id)
+                    }
+                } else if (msg.contains("Delivery")) {
+                    messageStatusCounts[contactI] = messageStatusCounts[contactI] or 2
+                    if (failedContacts.contains(contact) && messageStatusCounts[contactI] == 3) {
+                        val id = failedContacts.indexOf(contact)
+                        failedContacts.removeAt(id)
+                        errorMessages.removeAt(id)
+                    }
                 }
             }
-            if (!timedOut) {
-                messageStatusCounts[contactI]++
+        }
+
+        fun updateSendingProgress() {
+            sentContacts++
+            progressBar.setProgress(sentContacts, true)
+            val percentage = (sentContacts * 100) / contacts.size
+            progressPercentage.text =
+                getString(R.string.progress_bar_update_percent, percentage)
+            sentCountText.text = getString(R.string.progress_fraction, sentContacts, contacts.size)
+        }
+
+        fun updateDeliveryProgress() {
+            deliveredContacts++
+            deliveryProgressBar.setProgress(deliveredContacts, true)
+            val percentage = (deliveredContacts * 100) / contacts.size
+            deliveryPercentage.text =
+                getString(R.string.progress_bar_update_percent, percentage)
+            deliveredCountText.text = getString(R.string.delivery_progress_fraction, deliveredContacts, contacts.size)
+
+            // Check if all messages have been processed
+            if (deliveredContacts == contacts.size) {
+                alertDialog.dismiss()
+
+                // unregister the receivers to avoid memory leaks
+                smsHandler.unregisterSMSStatusReceivers()
+
+                // Show dialog if there are any failed contacts
+                if (failedContacts.isNotEmpty()) {
+                    saveMessageHistory()
+                    val intent = Intent(this@MainActivity,
+                        FailedContactsActivity::class.java)
+                    intent.putExtra("failedContacts", ArrayList(failedContacts))
+                    intent.putStringArrayListExtra("errorMessages", ArrayList(errorMessages))
+                    intent.putExtra("messageContent", messageContent)
+                    intent.putExtra("isRetryEnabled", retryEnabled)
+                    startActivityForResult(intent, REQUEST_CODE_RETRY_FAILED_CONTACTS)
+                } else {
+                    message.status = true
+                    saveMessageHistory()
+                    Toast.makeText(
+                        this@MainActivity, "Messages sent successfully!",
+                        Toast.LENGTH_SHORT).show()
+                }
+                unlockOrientation()
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
 
@@ -383,6 +450,7 @@ class MainActivity : Activity() {
             }
         }
 
+        var currDelay = 0L
         for ((index, contact) in contacts.withIndex()) {
             // Define the timeout action
             val timeoutRunnable = Runnable {
@@ -390,13 +458,14 @@ class MainActivity : Activity() {
                     val logMessage = "Timeout reached for contact ${contact.name}"
                     Log.d("TimeoutModule", logMessage)
                     Toast.makeText(this@MainActivity, logMessage, Toast.LENGTH_SHORT).show()
-                    interpretMessage("SMS Error: Message timeout", index, contact)
+                    val interpretStr = if (messageStatusCounts[index] == 1) "Delivery SMS Error: Delivery message timeout" else "SMS Error: Message timeout"
+                    interpretMessage(interpretStr, index, contact, true)
                     messageStatusCounts[index] = STATUS_TIMED_OUT
                 }
-                updateProgressBar()
+                //updateProgressBar()
+                updateDeliveryProgress()
             }
 
-            timeoutHandler.postDelayed(timeoutRunnable, MESSAGE_TIMEOUT_DURATION)
             val randomDelay = delayRange.random()
             currDelay += randomDelay
             val timeoutDuration = currDelay + MESSAGE_TIMEOUT_DURATION
@@ -408,12 +477,16 @@ class MainActivity : Activity() {
                     )
                     runOnUiThread {
                         interpretMessage(result, index, contact)
-                        if (messageStatusCounts[index] == 2) {
-//                            timeoutHandler.removeCallbacks(timeoutRunnable)
+                        if (result.contains("Sending") && messageStatusCounts[index] == 1) {
+                            updateSendingProgress()
+                        }
+                        if (messageStatusCounts[index] == 3) {
+                            timeoutHandler.removeCallbacks(timeoutRunnable)
 //                            Handler(Looper.getMainLooper()).postDelayed({
 //                                updateProgressBar()
 //                            }, 600000L)
-                             updateProgressBar()
+                            //updateProgressBar()
+                            updateDeliveryProgress()
                         }
                     }
                 }

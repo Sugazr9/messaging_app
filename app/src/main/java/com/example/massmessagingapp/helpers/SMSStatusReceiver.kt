@@ -19,7 +19,7 @@ class SMSStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
 
         val action = intent?.action ?: return
-        Log.d("SMSStatusReceiver", "action: $action")
+        Log.d("SMSStatusReceiver", "Action: $action, Result: $resultCode")
 
         val splitAction = action.split("_")
         val contactId = splitAction.last().toIntOrNull() ?: return
@@ -31,12 +31,12 @@ class SMSStatusReceiver : BroadcastReceiver() {
         if (action.startsWith(SMSHandler.SENT_ACTION)) {
             type = "sent"
             errorMessage = when (resultCode) {
-                Activity.RESULT_OK -> "Message sent successfully."
-                SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "SMS Error: Generic failure."
-                SmsManager.RESULT_ERROR_NO_SERVICE -> "SMS Error: No service."
-                SmsManager.RESULT_ERROR_NULL_PDU -> "SMS Error: Null PDU."
-                SmsManager.RESULT_ERROR_RADIO_OFF -> "SMS Error: Radio off."
-                else -> "SMS Error: Unknown error."
+                Activity.RESULT_OK -> "Sending: Message sent successfully."
+                SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "Sending SMS Error: Generic failure."
+                SmsManager.RESULT_ERROR_NO_SERVICE -> "Sending SMS Error: No service."
+                SmsManager.RESULT_ERROR_NULL_PDU -> "Sending SMS Error: Null PDU."
+                SmsManager.RESULT_ERROR_RADIO_OFF -> "Sending SMS Error: Radio off."
+                else -> "Sending SMS Error: Unknown error."
             }
 //            if (contactId == "0" || contactId == "1") {
 //                errorMessage = "SMS Error: Just testing sent errors"
@@ -47,9 +47,9 @@ class SMSStatusReceiver : BroadcastReceiver() {
             Log.d("SMSStatusReceiver", "SMS $messageId Delivered - Handling Delivery Action")
             type = "delivered"
             errorMessage = if (resultCode == Activity.RESULT_OK) {
-                "Message delivered successfully."
+                "Delivery: Message delivered successfully."
             } else {
-                "SMS Error: Delivery failed."
+                "Delivery SMS Error: Delivery failed."
             }
 //            if (contactId == "2" || contactId == "1") {
 //                errorMessage = "SMS Error: Just testing delivery errors"
@@ -58,7 +58,7 @@ class SMSStatusReceiver : BroadcastReceiver() {
 //            Log.d("SMSStatusReceiver", "SMS Delivery new message: $errorMessage")
         } else {
             type = "unknown"
-            errorMessage = "SMS Error: Unknown action received."
+            errorMessage = "Unknown SMS Error: Unknown action received."
         }
 
         // Broadcast the result to the activity
