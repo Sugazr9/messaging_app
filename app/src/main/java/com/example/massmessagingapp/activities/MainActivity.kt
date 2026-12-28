@@ -442,6 +442,10 @@ class MainActivity : Activity() {
             }
 
             if (contact in recentContacts) {
+                Log.d("MassMessagingApp", "${contact.name} already messaged in the last " +
+                        "$hoursBefore hours. Skipping...")
+                updateSendingProgress()
+                updateDeliveryProgress()
                 continue
             }
 
@@ -452,7 +456,7 @@ class MainActivity : Activity() {
                 smsHandler.sendSMS(contact.number, messageContent, index, messageId) { result ->
                     Log.d(
                         "CallbackFunction",
-                        "Callback called for $contact.name with result: $result"
+                        "Callback called for ${contact.name} with result: $result"
                     )
                     runOnUiThread {
                         val prevStatus = messageStatusCounts[index]
