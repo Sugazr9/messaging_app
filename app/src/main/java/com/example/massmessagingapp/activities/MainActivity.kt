@@ -329,7 +329,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         fun interpretMessage(msg: String, contactI: Int, contact: Contact, timedOut: Boolean = false) {
-            var hasTimedOut = timedOut || messageStatusCounts[contactI] == STATUS_TIMED_OUT
+            val hasTimedOut = timedOut || messageStatusCounts[contactI] == STATUS_TIMED_OUT
             if (hasTimedOut) {
                 Log.d("TimeoutTesting", "${contact.name} already timed out!")
             }
@@ -368,6 +368,35 @@ class MainActivity : Activity() {
             }
         }
 
+        fun checkCompletion() {
+            if (completedContacts == contacts.size) {
+                alertDialog.dismiss()
+
+                // unregister the receivers to avoid memory leaks
+                smsHandler.unregisterSMSStatusReceivers()
+
+                // Show dialog if there are any failed contacts
+                if (failedContacts.isNotEmpty()) {
+                    saveMessageHistory()
+                    val intent = Intent(this@MainActivity,
+                        FailedContactsActivity::class.java)
+                    intent.putExtra("failedContacts", ArrayList(failedContacts))
+                    intent.putStringArrayListExtra("errorMessages", ArrayList(errorMessages))
+                    intent.putExtra("messageContent", messageContent)
+                    intent.putExtra("isRetryEnabled", retryEnabled)
+                    startActivityForResult(intent, REQUEST_CODE_RETRY_FAILED_CONTACTS)
+                } else {
+                    message.status = true
+                    saveMessageHistory()
+                    Toast.makeText(
+                        this@MainActivity, "Messages sent successfully!",
+                        Toast.LENGTH_SHORT).show()
+                }
+                unlockOrientation()
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+
         fun updateSendingProgress() {
             sentContacts++
             progressBar.setProgress(sentContacts, true)
@@ -386,6 +415,7 @@ class MainActivity : Activity() {
             deliveryPercentage.text =
                 getString(R.string.progress_bar_update_percent, percentage)
             deliveredCountText.text = getString(R.string.delivery_progress_fraction, deliveredContacts, contacts.size)
+            checkCompletion()
         }
 
         var currDelay = 0L
@@ -404,35 +434,7 @@ class MainActivity : Activity() {
                 //update totalCount
                 completedContacts++
                 // Check if all messages have been processed
-                if (completedContacts == contacts.size) {
-                    alertDialog.dismiss()
-
-                    // unregister the receivers to avoid memory leaks
-                    smsHandler.unregisterSMSStatusReceivers()
-
-                    // Show dialog if there are any failed contacts
-                    if (failedContacts.isNotEmpty()) {
-                        saveMessageHistory()
-                        val intent = Intent(this@MainActivity,
-                            FailedContactsActivity::class.java)
-                        intent.putExtra("failedContacts", ArrayList(failedContacts))
-                        intent.putStringArrayListExtra("errorMessages", ArrayList(errorMessages))
-                        intent.putExtra("messageContent", messageContent)
-                        intent.putExtra("isRetryEnabled", retryEnabled)
-                        startActivityForResult(intent, REQUEST_CODE_RETRY_FAILED_CONTACTS)
-                    } else {
-                        message.status = true
-                        saveMessageHistory()
-                        Toast.makeText(
-                            this@MainActivity, "Messages sent successfully!",
-                            Toast.LENGTH_SHORT).show()
-                    }
-                    unlockOrientation()
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-
-
-
+                checkCompletion()
             }
 
             val randomDelay = delayRange.random()
