@@ -358,8 +358,8 @@ class MainActivity : Activity() {
             if (confirmedContacts == contacts.size) {
                 alertDialog.dismiss()
 
-                // unregister the receiver to avoid memory leaks
-                smsHandler.unregisterSMSStatusReceiver()
+                // unregister the receivers to avoid memory leaks
+                smsHandler.unregisterSMSStatusReceivers()
 
                 // Show dialog if there are any failed contacts
                 if (failedContacts.isNotEmpty()) {
@@ -387,7 +387,7 @@ class MainActivity : Activity() {
             // Define the timeout action
             val timeoutRunnable = Runnable {
                 if (messageStatusCounts[index] < 2) {  // Check if message is incomplete
-                    val logMessage = "Timeout reached for contact $contact.name"
+                    val logMessage = "Timeout reached for contact ${contact.name}"
                     Log.d("TimeoutModule", logMessage)
                     Toast.makeText(this@MainActivity, logMessage, Toast.LENGTH_SHORT).show()
                     interpretMessage("SMS Error: Message timeout", index, contact)
@@ -398,8 +398,8 @@ class MainActivity : Activity() {
 
             timeoutHandler.postDelayed(timeoutRunnable, MESSAGE_TIMEOUT_DURATION)
             val randomDelay = delayRange.random()
-            val additionalDelay = (index / 25) * 20000
-            val actualDelay = (randomDelay * index + additionalDelay) % (MESSAGE_TIMEOUT_DURATION - 120000)
+            currDelay += randomDelay
+            val timeoutDuration = currDelay + MESSAGE_TIMEOUT_DURATION
             val sendRunnable = Runnable {
                 smsHandler.sendSMS(contact.number, messageContent, index, messageId) { result ->
                     Log.d(
@@ -420,9 +420,9 @@ class MainActivity : Activity() {
             }
 
             Log.d("TimeoutTracking", "Using random delay of $randomDelay for contact num $index")
-            Log.d("TimeoutTracking", "Using additional delay of $additionalDelay for contact num $index")
-            Log.d("TimeoutTracking", "Using actual delay of $actualDelay for contact num $index")
-            throttlingHandler.postDelayed(sendRunnable, actualDelay)
+            Log.d("TimeoutTracking", "Using actual delay of $currDelay for contact num $index")
+            timeoutHandler.postDelayed(timeoutRunnable, timeoutDuration)
+            throttlingHandler.postDelayed(sendRunnable, currDelay)
         }
     }
 
