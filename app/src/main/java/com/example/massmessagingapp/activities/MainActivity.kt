@@ -328,6 +328,10 @@ class MainActivity : Activity() {
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        val hoursBefore = 24
+        val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= hoursBefore * 60 * 60 * 1000L}
+        val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
+
         fun interpretMessage(msg: String, contactI: Int, contact: Contact, timedOut: Boolean = false) {
             val hasTimedOut = timedOut || messageStatusCounts[contactI] == STATUS_TIMED_OUT
             if (hasTimedOut) {
@@ -435,6 +439,10 @@ class MainActivity : Activity() {
                 completedContacts++
                 // Check if all messages have been processed
                 checkCompletion()
+            }
+
+            if (contact in recentContacts) {
+                continue
             }
 
             val randomDelay = delayRange.random()
