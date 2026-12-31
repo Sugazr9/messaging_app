@@ -1,0 +1,27 @@
+
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:top="5dp"
+        android:left="5dp"
+        android:drawable="@drawable/comic_halftone_shadow"/>
+
+    <!-- Hard offset shadow
+    <item android:top="5dp" android:left="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/black"/>
+            <corners android:radius="4dp"/>
+        </shape>
+    </item> -->
+
+    <!-- Main panel -->
+    <item android:right="5dp" android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/colorPrimary"/>
+            <corners android:radius="4dp"/>
+            <stroke
+                android:width="3dp"
+                android:color="@color/black"/>
+        </shape>
+    </item>
+    </layer-list>
