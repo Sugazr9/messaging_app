@@ -101,12 +101,20 @@ class MainActivity : Activity() {
     }
 
     // Handle Permissions
-    private fun checkAndRequestPermissions() {
+    private fun checkAndRequestPermissions(permission: String = "all") {
         // List of permissions to check and request
-        val requiredPermissions = arrayOf(
-            Manifest.permission.READ_CONTACTS,
-            Manifest.permission.SEND_SMS
-        )
+        val requiredPermissions = when (permission) {
+            "all" -> arrayOf(
+                Manifest.permission.READ_CONTACTS,
+                Manifest.permission.SEND_SMS
+            )
+
+            "contacts" -> arrayOf(Manifest.permission.READ_CONTACTS)
+
+            "sms" -> arrayOf(Manifest.permission.SEND_SMS)
+
+            else -> throw IllegalArgumentException("Invalid permission: $permission")
+        }
 
         // Check if any of the permissions are not granted
         val missingPermissions = requiredPermissions.filter {
@@ -166,6 +174,7 @@ class MainActivity : Activity() {
         val container = findViewById<FrameLayout>(R.id.content_container)
         container.removeAllViews() // Clear previous views
         layoutInflater.inflate(R.layout.layout_group_content, container)
+        selectedGroup= null
 
 
         // Initialize views
@@ -206,6 +215,7 @@ class MainActivity : Activity() {
         sendButton.setOnClickListener {
             val message = messageEditText.text.toString()
             if (selectedGroup != null && message.isNotBlank()) {
+                checkAndRequestPermissions("sms")
                 val randomContacts = selectedGroup!!.contacts.shuffled()
                 sendMessages(randomContacts, message, true)
                 messageEditText.text.clear()
@@ -506,6 +516,7 @@ class MainActivity : Activity() {
         when (action) {
             "edit" -> {
                 // Handle group edit logic (open edit screen)
+                checkAndRequestPermissions("contacts")
                 openEditGroupScreen(group)
             }
             "delete" -> {
@@ -538,6 +549,11 @@ class MainActivity : Activity() {
         val groupPos = groupList.indexOf(group)
         groupList.remove(group)
         groupAdapter!!.notifyItemRemoved(groupPos)  // Refresh the list
+        if (selectedGroup == group) {
+            selectedGroup = null
+            groupAdapter?.updateSelectedGroup(null)
+            sendMessageCheck()
+        }
         val displayMessage = Html.fromHtml("Group <b>${group.name}</b> deleted", Html.FROM_HTML_MODE_LEGACY)
         Toast.makeText(this, displayMessage, Toast.LENGTH_SHORT).show()
     }

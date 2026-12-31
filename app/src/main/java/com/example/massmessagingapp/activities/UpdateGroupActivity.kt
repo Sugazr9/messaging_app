@@ -132,7 +132,7 @@ class UpdateGroupActivity : Activity() {
             uniqueContacts[uniqueKey] = 1
             allContacts.add(Contact(name, number, strType))
         }
-        allContacts.add(Contact("Arvind Gouttumukkala", "8056072699", "Mobile"))
+        allContacts.add(Contact("Arvind Gouttumukkala", "8056072699", "Mobile")) //test contact, include always
         allContacts.sortBy { it.name }
         cursor?.close()
     }
