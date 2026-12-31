@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private var groupAdapter: GroupAdapter? = null
     private val messageHistoryList: MutableList<Message> = mutableListOf()
     private val groupList: MutableList<Group> = mutableListOf()
+    private var selectedGroup: Group? = null
 
     private val colorIconActivated by lazy {
         resources.getColor(R.color.colorAccent, theme)
@@ -140,12 +141,30 @@ class MainActivity : Activity() {
         }
     }
 
+    fun sendMessageCheck() {
+        // Activation and deactivation colors
+        val colorButtonDeactivated = resources.getColor(R.color.colorNeutral, theme)
+        val colorButtonActivated = resources.getColor(R.color.colorPrimary, theme)
+        val colorIconActivated = resources.getColor(R.color.colorAlert, theme)
+        val colorIconDeactivated = resources.getColor(R.color.colorMinor, theme)
+        val container = findViewById<FrameLayout>(R.id.content_container)
+        val messageEditText = container.findViewById<EditText>(R.id.et_message)
+        val sendButton = container.findViewById<ImageButton>(R.id.btn_send)
+
+        if (messageEditText.text.toString() != "" && selectedGroup != null) {
+            sendButton.backgroundTintList = ColorStateList.valueOf(colorButtonActivated)
+            sendButton.setColorFilter(colorIconActivated)
+        } else {
+            sendButton.backgroundTintList = ColorStateList.valueOf(colorButtonDeactivated)
+            sendButton.setColorFilter(colorIconDeactivated)
+        }
+    }
+
     // load the group screen
     private fun loadGroupContent() {
         // Initial cleanup and setup
         val container = findViewById<FrameLayout>(R.id.content_container)
         container.removeAllViews() // Clear previous views
-        var selectedGroup: Group? = null // Tracking selected group
         layoutInflater.inflate(R.layout.layout_group_content, container)
 
 
@@ -154,22 +173,6 @@ class MainActivity : Activity() {
         val addGroupButton = container.findViewById<Button>(R.id.btn_add_group)
         val messageEditText = container.findViewById<EditText>(R.id.et_message)
         val sendButton = container.findViewById<ImageButton>(R.id.btn_send)
-
-        fun sendMessageCheck() {
-            // Activation and deactivation colors
-            val colorButtonDeactivated = resources.getColor(R.color.colorNeutral, theme)
-            val colorButtonActivated = resources.getColor(R.color.colorPrimary, theme)
-            val colorIconActivated = resources.getColor(R.color.colorAlert, theme)
-            val colorIconDeactivated = resources.getColor(R.color.colorMinor, theme)
-
-            if (messageEditText.text.toString() != "" && selectedGroup != null) {
-                sendButton.backgroundTintList = ColorStateList.valueOf(colorButtonActivated)
-                sendButton.setColorFilter(colorIconActivated)
-            } else {
-                sendButton.backgroundTintList = ColorStateList.valueOf(colorButtonDeactivated)
-                sendButton.setColorFilter(colorIconDeactivated)
-            }
-        }
 
         // Set up the RecyclerView
         groupRecyclerView.layoutManager = LinearLayoutManager(this)
@@ -270,6 +273,8 @@ class MainActivity : Activity() {
                         Toast.makeText(this, displayMessage, Toast.LENGTH_SHORT).show()
                     }
                     groupAdapter!!.updateSelectedGroup(null)
+                    selectedGroup = null
+                    sendMessageCheck()
                     saveGroups()
                 }
             }
@@ -302,9 +307,7 @@ class MainActivity : Activity() {
         val deliveryProgressBar = dialogView.findViewById<ProgressBar>(R.id.delivery_progress_bar)
         val deliveryPercentage = dialogView.findViewById<TextView>(R.id.tv_delivery_percentage)
         val sentCountText = dialogView.findViewById<TextView>(R.id.tv_sent_count)
-        sentCountText.text = getString(R.string.sent_progress_fraction, 0, contacts.size)
         val deliveredCountText = dialogView.findViewById<TextView>(R.id.tv_delivered_count)
-        deliveredCountText.text = getString(R.string.delivery_progress_fraction, 0, contacts.size)
         val alertDialog = AlertDialog.Builder(this).setView(dialogView).setCancelable(false).create()
 
         val messageId = UUID.randomUUID().toString()
@@ -312,6 +315,13 @@ class MainActivity : Activity() {
         val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= REPEAT_MESSAGE_CUTOFF * 60 * 60 * 1000L}
         val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
         val toSendContacts = contacts.filterNot { it in recentContacts}
+        Log.d("MassMessagingApp", "${contacts.size - toSendContacts.size} contacts " +
+                "already messaged in the last $REPEAT_MESSAGE_CUTOFF hours. Skipping those...")
+
+        if (toSendContacts.isEmpty()) {
+            Toast.makeText(this, "No eligible contacts to message.", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val failedContacts = mutableListOf<Contact>()
         val errorMessages = mutableListOf<String>()
@@ -330,7 +340,9 @@ class MainActivity : Activity() {
         saveMessageHistory()
         alertDialog.show()
         sentProgressBar.max = toSendContacts.size
+        sentCountText.text = getString(R.string.sent_progress_fraction, 0, toSendContacts.size)
         deliveryProgressBar.max =toSendContacts.size
+        deliveredCountText.text = getString(R.string.delivery_progress_fraction, 0, toSendContacts.size)
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -375,7 +387,7 @@ class MainActivity : Activity() {
         }
 
         fun checkCompletion() {
-            if (completedContacts == contacts.size) {
+            if (completedContacts == toSendContacts.size) {
                 alertDialog.dismiss()
 
                 // unregister the receivers to avoid memory leaks
@@ -406,10 +418,10 @@ class MainActivity : Activity() {
         fun updateSendingProgress() {
             sentContacts++
             sentProgressBar.setProgress(sentContacts, true)
-            val percentage = (sentContacts * 100) / contacts.size
+            val percentage = (sentContacts * 100) / toSendContacts.size
             sentProgressPercentage.text =
                 getString(R.string.sent_progress_bar_update_percent, percentage)
-            sentCountText.text = getString(R.string.sent_progress_fraction, sentContacts, contacts.size)
+            sentCountText.text = getString(R.string.sent_progress_fraction, sentContacts, toSendContacts.size)
         }
 
         fun updateDeliveryProgress() {
@@ -417,15 +429,16 @@ class MainActivity : Activity() {
             //update totalCount
             completedContacts++
             deliveryProgressBar.setProgress(deliveredContacts, true)
-            val percentage = (deliveredContacts * 100) / contacts.size
+            val percentage = (deliveredContacts * 100) / toSendContacts.size
             deliveryPercentage.text =
                 getString(R.string.sent_progress_bar_update_percent, percentage)
-            deliveredCountText.text = getString(R.string.delivery_progress_fraction, deliveredContacts, contacts.size)
+            deliveredCountText.text =
+                getString(R.string.delivery_progress_fraction, deliveredContacts, toSendContacts.size)
             checkCompletion()
         }
 
         var currDelay = 0L
-        for ([index, contact] in contacts.withIndex()) {
+        for ([index, contact] in toSendContacts.withIndex()) {
             // Define the timeout action
             val timeoutRunnable = Runnable {
                 if (messageStatusCounts[index] < STATUS_DELIVERED) {  // Check if message is incomplete
@@ -441,14 +454,6 @@ class MainActivity : Activity() {
                 completedContacts++
                 // Check if all messages have been processed
                 checkCompletion()
-            }
-
-            if (contact in recentContacts) {
-                Log.d("MassMessagingApp", "${contact.name} already messaged in the last " +
-                        "$REPEAT_MESSAGE_CUTOFF hours. Skipping...")
-                updateSendingProgress()
-                updateDeliveryProgress()
-                continue
             }
 
             val randomDelay = delayRange.random()
