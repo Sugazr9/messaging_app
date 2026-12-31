@@ -269,6 +269,7 @@ class MainActivity : Activity() {
                         val displayMessage = Html.fromHtml("Group <b>${newGroup.name}</b> added", Html.FROM_HTML_MODE_LEGACY)
                         Toast.makeText(this, displayMessage, Toast.LENGTH_SHORT).show()
                     }
+                    groupAdapter!!.updateSelectedGroup(null)
                     saveGroups()
                 }
             }

@@ -18,7 +18,7 @@ class SMSStatusReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
 
-        val action = intent?.action ?: return
+        val action = intent.action ?: return
         Log.d("SMSStatusReceiver", "Action: $action, Result: $resultCode")
 
         val splitAction = action.split("_")
