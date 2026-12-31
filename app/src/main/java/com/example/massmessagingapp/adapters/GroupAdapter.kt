@@ -1,6 +1,5 @@
 package com.example.massmessagingapp.adapters
 
-import android.graphics.Color
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
@@ -8,12 +7,11 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupWindow
-import android.widget.TextView
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.massmessagingapp.R
 import com.example.massmessagingapp.models.Group
+import com.example.massmessagingapp.views.ComicTextView
 
 class GroupAdapter(
     private val groupList: List<Group>,
@@ -24,8 +22,8 @@ class GroupAdapter(
     private var selectedGroup: Group? = null  // Track the selected group
 
     inner class GroupViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val groupName: TextView = itemView.findViewById(R.id.group_name)
-        private val groupContactsCount: TextView = itemView.findViewById(R.id.group_contacts_count)
+        private val groupName: ComicTextView = itemView.findViewById(R.id.group_name)
+        private val groupContactsCount: ComicTextView = itemView.findViewById(R.id.group_contacts_count)
         private var nameFont = ResourcesCompat.getFont(itemView.context, R.font.luckiest_guy)
         private var countFont = ResourcesCompat.getFont(itemView.context, R.font.fredoka_standard)
 
@@ -38,13 +36,17 @@ class GroupAdapter(
 
             // Change background and text bolding if the item is selected
             if (isSelected) {
-                itemView.background = AppCompatResources.getDrawable(itemView.context, R.drawable.comic_background_item)
+                itemView.setBackgroundResource(R.drawable.comic_card_selected)
+                groupName.offset = 0f
                 groupName.setTypeface(nameFont, Typeface.BOLD)
+                groupContactsCount.offset = 0f
                 groupContactsCount.setTypeface(countFont, Typeface.BOLD)
             }
             else {
-                itemView.setBackgroundColor(Color.TRANSPARENT)
+                itemView.setBackgroundResource(R.drawable.comic_card_unselected)
+                groupName.offset = 2f
                 groupName.setTypeface(nameFont, Typeface.NORMAL)
+                groupContactsCount.offset = 1.5f
                 groupContactsCount.setTypeface(countFont, Typeface.NORMAL)
             }
 

@@ -3,9 +3,12 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="6dp"
-    android:gravity="center"
-    android:background="@drawable/comic_background_dialog">
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="18dp"
+    android:paddingEnd="18dp"
+    android:gravity="center_horizontal"
+    android:background="@drawable/comic_card">
 
     <!-- Edit Button with Icon -->
     <ImageButton
@@ -15,11 +18,11 @@
         android:src="@drawable/ic_edit"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/group_edit_popup_edit"
-        android:padding="12dp" />
+        />
 
     <!-- Add space between buttons -->
     <Space
-        android:layout_width="16dp"
+        android:layout_width="25dp"
         android:layout_height="wrap_content" />
 
     <!-- Delete Button with Icon -->
@@ -30,5 +33,5 @@
         android:src="@drawable/ic_delete"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/group_edit_popup_delete"
-        android:padding="12dp"/>
+        />
 </LinearLayout>
