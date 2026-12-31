@@ -319,6 +319,8 @@ class MainActivity : Activity() {
 
         val messageId = UUID.randomUUID().toString()
         val timestamp = Date()
+        val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= REPEAT_MESSAGE_CUTOFF * 60 * 60 * 1000L}
+        val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
         val message = Message(messageId, messageContent, timestamp, contacts, false, failedContacts)
         messageHistoryList.add(message)
         saveMessageHistory()
@@ -327,10 +329,6 @@ class MainActivity : Activity() {
         deliveryProgressBar.max =contacts.size
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        val hoursBefore = 24
-        val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= hoursBefore * 60 * 60 * 1000L}
-        val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
 
         fun interpretMessage(msg: String, contactI: Int, contact: Contact, timedOut: Boolean = false) {
             val hasTimedOut = timedOut || messageStatusCounts[contactI] == STATUS_TIMED_OUT
@@ -443,7 +441,7 @@ class MainActivity : Activity() {
 
             if (contact in recentContacts) {
                 Log.d("MassMessagingApp", "${contact.name} already messaged in the last " +
-                        "$hoursBefore hours. Skipping...")
+                        "$REPEAT_MESSAGE_CUTOFF hours. Skipping...")
                 updateSendingProgress()
                 updateDeliveryProgress()
                 continue
@@ -592,5 +590,6 @@ class MainActivity : Activity() {
         const val STATUS_TIMED_OUT = -1
         const val STATUS_DELIVERED = 2
         const val STATUS_SENT = 1
+        const val REPEAT_MESSAGE_CUTOFF = 0
     }
 }
