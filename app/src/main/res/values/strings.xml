@@ -9,10 +9,10 @@
     <string name="add_group">Add Group</string>
     <string name="send">Send message</string>
     <string name="message_hint">Type message here…</string>
-    <string name="progress_bar_title">Sending Messages</string>
+    <string name="sent_progress_bar_title">Sending Messages</string>
     <string name="progress_bar_start_percent">0%</string>
-    <string name="progress_bar_update_percent">%d%%</string>
-    <string name="progress_fraction">%1$d / %2$d sent</string>
+    <string name="sent_progress_bar_update_percent">%d%%</string>
+    <string name="sent_progress_fraction">%1$d / %2$d sent</string>
     <string name="delivery_progress_fraction">%1$d / %2$d confirmed</string>
     <string name="group_edit_popup_edit">Edit group</string>
     <string name="group_edit_popup_delete">Delete group</string>

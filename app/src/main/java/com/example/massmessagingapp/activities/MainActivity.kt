@@ -296,12 +296,12 @@ class MainActivity : Activity() {
     private fun sendMessages(contacts: List<Contact>, messageContent: String, retryEnabled: Boolean) {
         // Setup for progress dialog
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_progress, null)
-        val progressBar = dialogView.findViewById<ProgressBar>(R.id.progress_bar)
-        val progressPercentage = dialogView.findViewById<TextView>(R.id.tv_progress_percentage)
+        val sentProgressBar = dialogView.findViewById<ProgressBar>(R.id.sent_progress_bar)
+        val sentProgressPercentage = dialogView.findViewById<TextView>(R.id.tv_sent_progress_percentage)
         val deliveryProgressBar = dialogView.findViewById<ProgressBar>(R.id.delivery_progress_bar)
         val deliveryPercentage = dialogView.findViewById<TextView>(R.id.tv_delivery_percentage)
         val sentCountText = dialogView.findViewById<TextView>(R.id.tv_sent_count)
-        sentCountText.text = getString(R.string.progress_fraction, 0, contacts.size)
+        sentCountText.text = getString(R.string.sent_progress_fraction, 0, contacts.size)
         val deliveredCountText = dialogView.findViewById<TextView>(R.id.tv_delivered_count)
         deliveredCountText.text = getString(R.string.delivery_progress_fraction, 0, contacts.size)
         val alertDialog = AlertDialog.Builder(this).setView(dialogView).setCancelable(false).create()
@@ -325,7 +325,7 @@ class MainActivity : Activity() {
         messageHistoryList.add(message)
         saveMessageHistory()
         alertDialog.show()
-        progressBar.max = contacts.size
+        sentProgressBar.max = contacts.size
         deliveryProgressBar.max =contacts.size
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -401,11 +401,11 @@ class MainActivity : Activity() {
 
         fun updateSendingProgress() {
             sentContacts++
-            progressBar.setProgress(sentContacts, true)
+            sentProgressBar.setProgress(sentContacts, true)
             val percentage = (sentContacts * 100) / contacts.size
-            progressPercentage.text =
-                getString(R.string.progress_bar_update_percent, percentage)
-            sentCountText.text = getString(R.string.progress_fraction, sentContacts, contacts.size)
+            sentProgressPercentage.text =
+                getString(R.string.sent_progress_bar_update_percent, percentage)
+            sentCountText.text = getString(R.string.sent_progress_fraction, sentContacts, contacts.size)
         }
 
         fun updateDeliveryProgress() {
@@ -415,7 +415,7 @@ class MainActivity : Activity() {
             deliveryProgressBar.setProgress(deliveredContacts, true)
             val percentage = (deliveredContacts * 100) / contacts.size
             deliveryPercentage.text =
-                getString(R.string.progress_bar_update_percent, percentage)
+                getString(R.string.sent_progress_bar_update_percent, percentage)
             deliveredCountText.text = getString(R.string.delivery_progress_fraction, deliveredContacts, contacts.size)
             checkCompletion()
         }
