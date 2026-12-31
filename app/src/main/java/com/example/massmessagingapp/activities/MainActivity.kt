@@ -306,9 +306,15 @@ class MainActivity : Activity() {
         deliveredCountText.text = getString(R.string.delivery_progress_fraction, 0, contacts.size)
         val alertDialog = AlertDialog.Builder(this).setView(dialogView).setCancelable(false).create()
 
+        val messageId = UUID.randomUUID().toString()
+        val timestamp = Date()
+        val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= REPEAT_MESSAGE_CUTOFF * 60 * 60 * 1000L}
+        val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
+        val toSendContacts = contacts.filterNot { it in recentContacts}
+
         val failedContacts = mutableListOf<Contact>()
         val errorMessages = mutableListOf<String>()
-        val messageStatusCounts = IntArray(contacts.size)
+        val messageStatusCounts = IntArray(toSendContacts.size)
         var sentContacts = 0
         var deliveredContacts = 0
         var completedContacts = 0
@@ -317,16 +323,13 @@ class MainActivity : Activity() {
         val smsHandler = SMSHandler(this)
         val delayRange = 1600L..2500L
 
-        val messageId = UUID.randomUUID().toString()
-        val timestamp = Date()
-        val messagesOfInterest = messageHistoryList.filter {timestamp.time - it.timestamp.time <= REPEAT_MESSAGE_CUTOFF * 60 * 60 * 1000L}
-        val recentContacts = messagesOfInterest.flatMap { it.recipients }.toSet()
-        val message = Message(messageId, messageContent, timestamp, contacts, false, failedContacts)
+
+        val message = Message(messageId, messageContent, timestamp, toSendContacts, false, failedContacts)
         messageHistoryList.add(message)
         saveMessageHistory()
         alertDialog.show()
-        sentProgressBar.max = contacts.size
-        deliveryProgressBar.max =contacts.size
+        sentProgressBar.max = toSendContacts.size
+        deliveryProgressBar.max =toSendContacts.size
         lockOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -421,7 +424,7 @@ class MainActivity : Activity() {
         }
 
         var currDelay = 0L
-        for ((index, contact) in contacts.withIndex()) {
+        for ([index, contact] in contacts.withIndex()) {
             // Define the timeout action
             val timeoutRunnable = Runnable {
                 if (messageStatusCounts[index] < STATUS_DELIVERED) {  // Check if message is incomplete
@@ -590,6 +593,6 @@ class MainActivity : Activity() {
         const val STATUS_TIMED_OUT = -1
         const val STATUS_DELIVERED = 2
         const val STATUS_SENT = 1
-        const val REPEAT_MESSAGE_CUTOFF = 0
+        const val REPEAT_MESSAGE_CUTOFF = 24
     }
 }
