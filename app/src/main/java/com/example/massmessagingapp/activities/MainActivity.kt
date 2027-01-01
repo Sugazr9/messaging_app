@@ -342,7 +342,7 @@ class MainActivity : Activity() {
         val throttlingHandler = Handler(Looper.getMainLooper())
         val timeoutHandler = Handler(Looper.getMainLooper())
         val smsHandler = SMSHandler(this)
-        val delayRange = 1600L..2500L
+        val delayRange = 1600L..5000L
 
 
         val message = Message(messageId, messageContent, timestamp, toSendContacts, false, failedContacts)
@@ -468,8 +468,8 @@ class MainActivity : Activity() {
 
             val randomDelay = delayRange.random()
             currDelay += randomDelay
-            val timeoutDuration = currDelay + MESSAGE_TIMEOUT_DURATION
             val sendRunnable = Runnable {
+                timeoutHandler.postDelayed(timeoutRunnable, MESSAGE_TIMEOUT_DURATION)
                 smsHandler.sendSMS(contact.number, messageContent, index, messageId) { result ->
                     Log.d(
                         "CallbackFunction",
@@ -496,7 +496,6 @@ class MainActivity : Activity() {
 
             Log.d("TimeoutTracking", "Using random delay of $randomDelay for contact num $index")
             Log.d("TimeoutTracking", "Using actual delay of $currDelay for contact num $index")
-            timeoutHandler.postDelayed(timeoutRunnable, timeoutDuration)
             throttlingHandler.postDelayed(sendRunnable, currDelay)
         }
     }
