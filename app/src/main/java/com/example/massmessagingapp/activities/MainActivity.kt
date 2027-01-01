@@ -342,7 +342,7 @@ class MainActivity : Activity() {
         val throttlingHandler = Handler(Looper.getMainLooper())
         val timeoutHandler = Handler(Looper.getMainLooper())
         val smsHandler = SMSHandler(this)
-        val delayRange = 1600L..5000L
+        val delayRange = 1600L..2500L
 
 
         val message = Message(messageId, messageContent, timestamp, toSendContacts, false, failedContacts)
@@ -468,8 +468,8 @@ class MainActivity : Activity() {
 
             val randomDelay = delayRange.random()
             currDelay += randomDelay
+            val timeoutDuration = currDelay + MESSAGE_TIMEOUT_DURATION
             val sendRunnable = Runnable {
-                timeoutHandler.postDelayed(timeoutRunnable, MESSAGE_TIMEOUT_DURATION)
                 smsHandler.sendSMS(contact.number, messageContent, index, messageId) { result ->
                     Log.d(
                         "CallbackFunction",
@@ -496,6 +496,7 @@ class MainActivity : Activity() {
 
             Log.d("TimeoutTracking", "Using random delay of $randomDelay for contact num $index")
             Log.d("TimeoutTracking", "Using actual delay of $currDelay for contact num $index")
+            timeoutHandler.postDelayed(timeoutRunnable, timeoutDuration)
             throttlingHandler.postDelayed(sendRunnable, currDelay)
         }
     }
@@ -610,10 +611,10 @@ class MainActivity : Activity() {
         const val REQUEST_CODE_MOD_GROUP = 101
         const val REQUEST_CODE_RETRY_FAILED_CONTACTS = 24
         const val PERMISSION_REQUEST_CODE = 13
-        const val MESSAGE_TIMEOUT_DURATION = 20000L
+        const val MESSAGE_TIMEOUT_DURATION = 600000L
         const val STATUS_TIMED_OUT = -1
         const val STATUS_DELIVERED = 2
         const val STATUS_SENT = 1
-        const val REPEAT_MESSAGE_CUTOFF = 0
+        const val REPEAT_MESSAGE_CUTOFF = 24
     }
 }
